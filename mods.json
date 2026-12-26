@@ -14,7 +14,7 @@
     },
     {
       "id": "modfinder",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "compatibleClientVersions": [
         "0.9.1-beta",
         "0.10.0-beta"

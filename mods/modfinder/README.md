@@ -41,4 +41,6 @@ Implicit mods and enchantments count only with **Implicits** on. Unidentified it
 `Client/mods.tsv` lists which stats each mod counts for and its tier per item class. It is made from the game's `Mods`,
 `Stats`, `Tags` and `BaseItemTypes` tables; a game version with other mods needs a new one.
 
-Works with: 1.0.0 works with LocalExile v0.9.1-beta.
+Works with: 1.0.1 works with LocalExile v0.9.1-beta.
+
+1.0.1: the Chinese text is smaller and fits its buttons, and **Mod Finder** now sits directly above Identify and Sort in the inventory.

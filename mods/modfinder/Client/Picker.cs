@@ -27,6 +27,14 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
     enum Look { Button, Toggle }
 
     public OverlayFontHandle Font, TitleFont;
+    // hkyt.ttf draws about twice as tall and wide as the Latin fonts at the same requested pixel size; at the sizes
+    // below the Chinese text spills out of its buttons and overlaps the lines around it. Ask the Chinese font for a
+    // smaller size so it keeps the room the layout gives Latin text.
+    const float ChineseFontScale = 0.6f;
+    // The inventory opener sits directly under the game's own Identify and Sort buttons. Use the slightly larger scale
+    // measured against those buttons there (the picker keeps ChineseFontScale above), so its ink height matches theirs.
+    const float OpenerFontScale = 0.68f;
+    public static float ScaledPixels(float px) => px * (Texts.Codes[Texts.Language] == "zh" ? ChineseFontScale : 1f);
     public bool CloseAsked;
     /// <summary>The profile being renamed, or -1.</summary>
     public int Editing = -1;
@@ -312,7 +320,8 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
     {
         (_ui, _in, _ox, _oy, _k, _ghost) = (ui, ghost ? default : input, ox, oy, k, ghost);
         bool live = choices.Borders && choices.Now.Picks.Count > 0;
-        return Button(0f, 0f, w, h, live ? $"{Texts.T("title")}: {found}" : Texts.T("title"), open ? Look.Toggle : Look.Button, live ? White : Gold, open);
+        float textScale = Texts.Codes[Texts.Language] == "zh" ? OpenerFontScale / ChineseFontScale : 1f;
+        return Button(0f, 0f, w, h, live ? $"{Texts.T("title")}: {found}" : Texts.T("title"), open ? Look.Toggle : Look.Button, live ? White : Gold, open, textScale);
     }
 
     // ---- pieces ----
@@ -353,13 +362,13 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
         return over && _in.LeftClicked;
     }
 
-    bool Button(float x, float y, float w, float h, string text, Look look, uint ink, bool lit = false)
+    bool Button(float x, float y, float w, float h, string text, Look look, uint ink, bool lit = false, float textScale = 1f)
     {
         bool over = Over(x, y, w, h);
         if (!Pretty) { Box(x, y, w, h, over ? PlainHover : lit ? PlainLit : Plain, true, 4f); Box(x, y, w, h, lit ? Gold : Rim, false, 4f); }
         else if (look == Look.Button) Bar(over ? "ButtonGenericHover" : "ButtonGenericNormal", x, y, w, h, Full);
         else Bar(lit ? "CheckBoxChecked2" : "CheckBoxUnchecked2", x, y, w, h, over || lit ? Full : Rest);
-        Text(x + 9f, y, h, w - 18f, 22f, over ? White : ink, text, 0.5f);
+        Text(x + 9f, y, h, w - 18f, 22f, over ? White : ink, text, 0.5f, Font, 0xC0000000u, textScale);
         return over && _in.LeftClicked;
     }
 
@@ -424,16 +433,18 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
         return got;
     }
 
-    float WidthOf(string text, float size) => Measure(text, MathF.Max(MinText, MathF.Round(size * _k)), Font).X / _k;
+    float PixelSize(float size, float textScale = 1f) => ScaledPixels(MathF.Max(MinText, MathF.Round(size * _k))) * textScale;
+
+    float WidthOf(string text, float size) => Measure(text, PixelSize(size), Font).X / _k;
 
     static uint Shade(uint abgr, float f) => (abgr & 0xFF000000u) | ((uint)(((abgr >> 16) & 255) * f) << 16) | ((uint)(((abgr >> 8) & 255) * f) << 8) | (uint)((abgr & 255) * f);
 
     void Text(float x, float y, float h, float maxW, float size, uint colour, string text, float align) => Text(x, y, h, maxW, size, colour, text, align, Font, 0xC0000000u);
 
     // One line, at its real pixel size, made smaller only when it would not fit; vertically centred in h.
-    void Text(float x, float y, float h, float maxW, float size, uint colour, string text, float align, OverlayFontHandle font, uint shadow)
+    void Text(float x, float y, float h, float maxW, float size, uint colour, string text, float align, OverlayFontHandle font, uint shadow, float textScale = 1f)
     {
-        float px = MathF.Max(MinText, MathF.Round(size * _k)), room = maxW * _k;
+        float px = PixelSize(size, textScale), room = maxW * _k;
         var got = Measure(text, px, font);
         for (int i = 0; i < 4 && got.X > room && px > TightText && got.X > 0f; i++)
         {

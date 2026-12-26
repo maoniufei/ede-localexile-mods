@@ -12,7 +12,7 @@ namespace LocalExile.Mods.ModFinder.Client;
 /// behind every other mod's window.</summary>
 public sealed class ModFinderClientMod : IClientMod
 {
-    const string Version = "1.0.0";
+    const string Version = "1.0.1";
     const uint MainInventory = 1, FirstStashInventory = 2048;   // the server numbers a personal tab 2048 + its index
     const uint ItemViewTag = 0xC004;
     const double TogetherSeconds = 0.3, PatienceSeconds = 0.6;   // how long borders wait for the last item to be read, so they all change at once
@@ -26,8 +26,11 @@ public sealed class ModFinderClientMod : IClientMod
     const int GhostFrames = 12, MaxPopups = 150, MaxMatchLines = 250;
     static readonly double[] LocateAfter = [0, 0.15, 0.4, 0.8, 1.5];   // a stash page fills a moment after its tab is picked
     const double LocateRetry = 3;
-    // UI units. The picker sits in the gap between the stash and the inventory; the button is measured from the inventory's corner.
-    const float StashRight = 986f, PickerY = 24f, OpenerX = 24f, OpenerY = 682f, OpenerW = 230f, OpenerH = 42f;
+    // UI units. The picker sits in the gap between the stash and the inventory. The opener sits in the inventory's
+    // right-hand button column directly above its Identify and Sort buttons (QoL): those are 140 x 36, start 205
+    // from the panel's right edge, and sit 6 apart (Identify at y 768, Sort at y 810). The opener takes the same
+    // width, height and right edge, ending 6 above Identify.
+    const float StashRight = 986f, PickerY = 24f, OpenerRight = 205f, OpenerY = 726f, OpenerW = 140f, OpenerH = 36f;
     const OverlayWindowFlags Plain = OverlayWindowFlags.NoTitleBar | OverlayWindowFlags.NoResize | OverlayWindowFlags.NoMove | OverlayWindowFlags.NoScrollbar
         | OverlayWindowFlags.NoScrollWithMouse | OverlayWindowFlags.NoCollapse | OverlayWindowFlags.NoBackground | OverlayWindowFlags.NoSavedSettings
         | OverlayWindowFlags.NoFocusOnAppearing | OverlayWindowFlags.NoBringToFrontOnFocus | OverlayWindowFlags.NoNavInputs | OverlayWindowFlags.NoNavFocus;
@@ -816,7 +819,7 @@ public sealed class ModFinderClientMod : IClientMod
             bool aside = _pointer == 0 && picker.Editing < 0 && !picker.Searching && Covered(at, popups);
             if (!aside) PaintPicker(ui, picker, at, k, full, partial);
         }
-        UiRect button = new(panel.X + OpenerX, panel.Y + OpenerY, OpenerW, OpenerH);
+        UiRect button = new(panel.X + panel.Width - OpenerRight, panel.Y + OpenerY, OpenerW, OpenerH);
         if (Covered(button, popups)) return;
         var press = Clicks(ui, "modfinder_opener", button, k);
         ui.BeginScreenDraw(OverlayDrawLayer.Background);
@@ -907,7 +910,7 @@ public sealed class ModFinderClientMod : IClientMod
     // A text box in a window of its own over the picker. The game gets no keys while it is active.
     static (bool Submitted, bool Active) TextBox(IOverlayDraw ui, string id, UiRect at, UiRect box, float k, OverlayFontHandle font, ref string text, string? hint, OverlayInputTextFlags flags, bool focus, bool force)
     {
-        float px = MathF.Max(12f, MathF.Round(24f * k)), w = box.Width * k, h = box.Height * k;
+        float px = Picker.ScaledPixels(MathF.Max(12f, MathF.Round(24f * k))), w = box.Width * k, h = box.Height * k;
         ui.SetNextWindowPos(MathF.Round((at.X + box.X) * k), MathF.Round((at.Y + box.Y) * k), OverlayCond.Always);
         ui.SetNextWindowSize(w, h, OverlayCond.Always);
         ui.PushStyleVar(OverlayStyleVar.WindowPadding, 0f, 0f);
