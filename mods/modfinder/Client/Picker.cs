@@ -320,8 +320,18 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
     {
         (_ui, _in, _ox, _oy, _k, _ghost) = (ui, ghost ? default : input, ox, oy, k, ghost);
         bool live = choices.Borders && choices.Now.Picks.Count > 0;
+        string label = live ? $"{Texts.T("title")}: {found}" : Texts.T("title");
         float textScale = Texts.Codes[Texts.Language] == "zh" ? OpenerFontScale / ChineseFontScale : 1f;
-        return Button(0f, 0f, w, h, live ? $"{Texts.T("title")}: {found}" : Texts.T("title"), open ? Look.Toggle : Look.Button, live ? White : Gold, open, textScale);
+        if (art.OpenerReady)
+        {
+            // This is an inventory button too: keep the game's ornate 4K button skin in normal and hover states, and
+            // show the picker being open alongside the inventory rather than turning the button into a checkbox.
+            bool over = Over(0f, 0f, w, h);
+            Bar(over ? "OpenerHover" : "OpenerNormal", 0f, 0f, w, h, Full, 43f, 78f);
+            Text(9f, 0f, h, w - 18f, 22f, over ? White : live ? White : Gold, label, 0.5f, Font, 0xC0000000u, textScale);
+            return over && _in.LeftClicked;
+        }
+        return Button(0f, 0f, w, h, label, open ? Look.Toggle : Look.Button, live ? White : Gold, open, textScale);
     }
 
     // ---- pieces ----
@@ -397,10 +407,10 @@ public sealed class Picker(Choices choices, Art art, Action<string> changed, Act
     }
 
     // A three-part bar (Left, Middle, Right), scaled to its height.
-    void Bar(string name, float x, float y, float w, float h, uint tint)
+    void Bar(string name, float x, float y, float w, float h, uint tint, float endWidth = 32f, float sourceHeight = 58f)
     {
         if (_ghost) return;
-        float e = MathF.Min(w / 2f, 32f * h / 58f);
+        float e = MathF.Min(w / 2f, endWidth * h / sourceHeight);
         Sprite(name + "Middle", x + e, y, w - 2f * e, h, tint);
         Sprite(name + "Left", x, y, e, h, tint);
         Sprite(name + "Right", x + w - e, y, e, h, tint);

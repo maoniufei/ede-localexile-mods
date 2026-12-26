@@ -12,7 +12,7 @@ namespace LocalExile.Mods.ModFinder.Client;
 /// behind every other mod's window.</summary>
 public sealed class ModFinderClientMod : IClientMod
 {
-    const string Version = "1.0.1";
+    const string Version = "1.0.2";
     const uint MainInventory = 1, FirstStashInventory = 2048;   // the server numbers a personal tab 2048 + its index
     const uint ItemViewTag = 0xC004;
     const double TogetherSeconds = 0.3, PatienceSeconds = 0.6;   // how long borders wait for the last item to be read, so they all change at once

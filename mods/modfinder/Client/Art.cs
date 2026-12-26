@@ -30,6 +30,14 @@ public sealed class Art(IOverlayService overlay, Action<string> log)
         ["CheckBoxChecked2Right"] = new(3, 8, 576, 32, 58),
         ["ButtonCloseNormal"] = new(3, 300, 718, 41, 41),
         ["ButtonCloseHover"] = new(3, 629, 723, 41, 41),
+        // The inventory's own buttons use the 4K generic set at this game resolution. The smaller variants above are
+        // for the picker's compact controls; these keep the opener on the same ornate art as Identify and Sort.
+        ["OpenerNormalLeft"] = new(5, 1970, 325, 43, 78),
+        ["OpenerNormalMiddle"] = new(5, 1978, 755, 43, 78),
+        ["OpenerNormalRight"] = new(6, 216, 81, 42, 78),
+        ["OpenerHoverLeft"] = new(5, 1970, 411, 43, 78),
+        ["OpenerHoverMiddle"] = new(5, 1978, 669, 43, 78),
+        ["OpenerHoverRight"] = new(6, 157, 81, 42, 78),
         ["TabLabelLeft"] = new(3, 458, 812, 31, 42),
         ["TabLabelMiddle"] = new(3, 318, 860, 27, 42),
         ["TabLabelRight"] = new(3, 172, 795, 31, 42),
@@ -54,22 +62,27 @@ public sealed class Art(IOverlayService overlay, Action<string> log)
 
     /// <summary>True once everything is loaded and both sheets are there; until then the picker draws plain boxes.</summary>
     public bool Ready { get; private set; }
+    /// <summary>True when both 4K sheets are available for the inventory-style opener.</summary>
+    public bool OpenerReady => _sheets.ContainsKey(5) && _sheets.ContainsKey(6);
 
     /// <summary>Loads one texture per call. The mod loads with the client, so the two big sheets (0.1 s) are read before the player is in the game.</summary>
     public void LoadNext()
     {
-        if (_next >= Icons.Length + 2) return;
+        if (_next >= Icons.Length + 4) return;
         int at = _next++;
-        string path = at == 0 ? Sheets + "1.dds" : at == 1 ? Sheets + "3.dds" : Passives + Icons[at - 2] + ".dds";
+        string path = at == 0 ? Sheets + "1.dds" : at == 1 ? Sheets + "3.dds"
+            : at < Icons.Length + 2 ? Passives + Icons[at - 2] + ".dds"
+            : Sheets + "4K/" + (at == Icons.Length + 2 ? "3.dds" : "4.dds");
         OverlayTextureHandle tex = default;
         try { tex = overlay.LoadGameTexture(path); }
         catch (Exception e) { log($"art {path} failed: {e.Message}"); }
         if (!tex.IsValid) { _missing++; log($"art {path}: missing"); }
-        else if (at >= 2) _icons[at - 2] = tex;
-        else if (overlay.TryGetTextureSize(tex, out uint w, out uint h) && w > 0 && h > 0) _sheets[at == 0 ? 1 : 3] = (tex, w, h);
-        if (_next < Icons.Length + 2) return;
-        Ready = _sheets.Count == 2;
-        log($"art loaded: {_sheets.Count} of 2 sheets, {Icons.Length + 2 - _missing} of {Icons.Length + 2} files");
+        else if (at >= 2 && at < Icons.Length + 2) _icons[at - 2] = tex;
+        else if (overlay.TryGetTextureSize(tex, out uint w, out uint h) && w > 0 && h > 0)
+            _sheets[at == 0 ? 1 : at == 1 ? 3 : at == Icons.Length + 2 ? 5 : 6] = (tex, w, h);
+        if (_next < Icons.Length + 4) return;
+        Ready = _sheets.ContainsKey(1) && _sheets.ContainsKey(3);
+        log($"art loaded: {_sheets.Count} of 4 sheets, {Icons.Length + 4 - _missing} of {Icons.Length + 4} files");
     }
 
     /// <summary>Draws a sprite, or the part of it between u0..u1 and v0..v1 (0 to 1; u0 above u1 mirrors it).</summary>
